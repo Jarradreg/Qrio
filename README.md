@@ -65,8 +65,10 @@ to point at your own repository. Publish a release with an `.apk` asset to enabl
 in-app download button; without one, the app opens the release page instead.
 
 Releases are checked only on Wi-Fi, at
-`https://api.github.com/repos/<owner>/<repo>/releases/latest`. If the check fails or
-you are offline, the Updates page says so and keeps scanning fully usable.
+`https://api.github.com/repos/<owner>/<repo>/releases/latest`. If GitHub's unauthenticated
+API quota is exhausted, the app falls back to the public releases feed
+(`releases.atom`) so checks still work; that path opens the release page for downloads.
+If you are offline or the check fails, the Updates page says so and scanning stays fully usable.
 
 ## Privacy
 

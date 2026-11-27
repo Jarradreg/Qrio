@@ -6,6 +6,9 @@ import android.net.NetworkCapabilities
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.xmlpull.v1.XmlPullParser
+import org.xmlpull.v1.XmlPullParserFactory
+import java.io.StringReader
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -19,6 +22,8 @@ data class ReleaseInfo(
 )
 
 object UpdateChecker {
+
+    private class RateLimited(code: Int) : Exception("update service returned $code")
 
     fun isOnWifi(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
@@ -35,18 +40,33 @@ object UpdateChecker {
     }
 
     suspend fun latest(owner: String, repo: String): ReleaseInfo = withContext(Dispatchers.IO) {
-        val endpoint = "https://api.github.com/repos/$owner/$repo/releases/latest"
+        try {
+            fromApi(owner, repo)
+        } catch (e: RateLimited) {
+            // Shared IPs often exhaust GitHub's unauthenticated API quota. The public
+            // releases feed is not rate limited and still gives version, notes and date.
+            fromFeed(owner, repo)
+        }
+    }
+
+    private fun connect(endpoint: String): HttpURLConnection {
         val connection = URL(endpoint).openConnection() as HttpURLConnection
-        connection.apply {
+        return connection.apply {
             requestMethod = "GET"
             connectTimeout = 12_000
             readTimeout = 12_000
-            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("Accept", "application/vnd.github+json, application/atom+xml")
             setRequestProperty("User-Agent", "Qrio-Updater")
         }
+    }
+
+    private fun fromApi(owner: String, repo: String): ReleaseInfo {
+        val connection = connect("https://api.github.com/repos/$owner/$repo/releases/latest")
         try {
-            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("update service returned ${connection.responseCode}")
+            val code = connection.responseCode
+            if (code == HttpURLConnection.HTTP_FORBIDDEN || code == 429) throw RateLimited(code)
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("update service returned $code")
             }
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(body)
@@ -61,7 +81,7 @@ object UpdateChecker {
                     }
                 }
             }
-            ReleaseInfo(
+            return ReleaseInfo(
                 version = json.optString("tag_name", "").trim().removePrefix("v"),
                 title = json.optString("name", "").ifBlank { "New release" },
                 notes = json.optString("body", "").ifBlank { "No release notes were included." },
@@ -72,6 +92,65 @@ object UpdateChecker {
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun fromFeed(owner: String, repo: String): ReleaseInfo {
+        val connection = connect("https://github.com/$owner/$repo/releases.atom")
+        try {
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw IllegalStateException("release feed returned $code")
+            }
+            val xml = connection.inputStream.bufferedReader().use { it.readText() }
+            return parseFeed(xml, owner, repo)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun parseFeed(xml: String, owner: String, repo: String): ReleaseInfo {
+        val parser = XmlPullParserFactory.newInstance().newPullParser()
+        parser.setInput(StringReader(xml))
+        var inEntry = false
+        var title = ""
+        var updated = ""
+        var page = ""
+        var content = ""
+
+        var event = parser.eventType
+        while (event != XmlPullParser.END_DOCUMENT) {
+            when {
+                event == XmlPullParser.START_TAG && parser.name == "entry" -> inEntry = true
+                event == XmlPullParser.START_TAG && inEntry && parser.name == "title" -> title = parser.nextText()
+                event == XmlPullParser.START_TAG && inEntry && parser.name == "updated" && updated.isBlank() ->
+                    updated = parser.nextText()
+                event == XmlPullParser.START_TAG && inEntry && parser.name == "link" &&
+                    parser.getAttributeValue(null, "rel") == "alternate" && page.isBlank() ->
+                    page = parser.getAttributeValue(null, "href") ?: ""
+                event == XmlPullParser.START_TAG && inEntry && parser.name == "content" ->
+                    content = parser.nextText()
+                event == XmlPullParser.END_TAG && parser.name == "entry" -> break
+            }
+            event = parser.next()
+        }
+
+        val cleanTitle = title.trim().ifBlank { "New release" }
+        val version = Regex("(\\d+(?:\\.\\d+){1,3})").find(cleanTitle)?.value
+            ?: cleanTitle.removePrefix("v").trim()
+        val notes = content
+            .replace(Regex("<[^>]+>"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .ifBlank { "No release notes were included." }
+
+        return ReleaseInfo(
+            version = version,
+            title = cleanTitle,
+            notes = notes,
+            pageUrl = page.ifBlank { "https://github.com/$owner/$repo/releases" },
+            assetUrl = null,
+            publishedAt = updated.take(10),
+        )
     }
 
     fun isNewer(candidate: String, current: String): Boolean {
