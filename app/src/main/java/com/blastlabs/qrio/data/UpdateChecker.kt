@@ -108,9 +108,17 @@ object UpdateChecker {
         }
     }
 
+    private data class FeedEntry(
+        val title: String,
+        val updated: String,
+        val page: String,
+        val content: String,
+    )
+
     private fun parseFeed(xml: String, owner: String, repo: String): ReleaseInfo {
         val parser = XmlPullParserFactory.newInstance().newPullParser()
         parser.setInput(StringReader(xml))
+        val entries = mutableListOf<FeedEntry>()
         var inEntry = false
         var title = ""
         var updated = ""
@@ -120,7 +128,13 @@ object UpdateChecker {
         var event = parser.eventType
         while (event != XmlPullParser.END_DOCUMENT) {
             when {
-                event == XmlPullParser.START_TAG && parser.name == "entry" -> inEntry = true
+                event == XmlPullParser.START_TAG && parser.name == "entry" -> {
+                    inEntry = true
+                    title = ""
+                    updated = ""
+                    page = ""
+                    content = ""
+                }
                 event == XmlPullParser.START_TAG && inEntry && parser.name == "title" -> title = parser.nextText()
                 event == XmlPullParser.START_TAG && inEntry && parser.name == "updated" && updated.isBlank() ->
                     updated = parser.nextText()
@@ -129,15 +143,22 @@ object UpdateChecker {
                     page = parser.getAttributeValue(null, "href") ?: ""
                 event == XmlPullParser.START_TAG && inEntry && parser.name == "content" ->
                     content = parser.nextText()
-                event == XmlPullParser.END_TAG && parser.name == "entry" -> break
+                event == XmlPullParser.END_TAG && parser.name == "entry" -> {
+                    entries += FeedEntry(title, updated, page, content)
+                    inEntry = false
+                }
             }
             event = parser.next()
         }
 
-        val cleanTitle = title.trim().ifBlank { "New release" }
+        // GitHub's Atom feed has appeared oldest-first for this repository.
+        // Choose by timestamp instead of relying on entry order.
+        val newest = entries.maxByOrNull { it.updated }
+            ?: throw IllegalStateException("release feed contained no releases")
+        val cleanTitle = newest.title.trim().ifBlank { "New release" }
         val version = Regex("(\\d+(?:\\.\\d+){1,3})").find(cleanTitle)?.value
             ?: cleanTitle.removePrefix("v").trim()
-        val notes = content
+        val notes = newest.content
             .replace(Regex("<[^>]+>"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
@@ -147,9 +168,9 @@ object UpdateChecker {
             version = version,
             title = cleanTitle,
             notes = notes,
-            pageUrl = page.ifBlank { "https://github.com/$owner/$repo/releases" },
+            pageUrl = newest.page.ifBlank { "https://github.com/$owner/$repo/releases" },
             assetUrl = null,
-            publishedAt = updated.take(10),
+            publishedAt = newest.updated.take(10),
         )
     }
 
