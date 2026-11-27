@@ -1,4 +1,5 @@
 <resources>
-    <color name="ink">#FF07080A</color>
-    <color name="amber">#FFFF8A2B</color>
+    <color name="ink">#FF090614</color>
+    <color name="violet">#FF9B6BFF</color>
+    <color name="ember">#FFFF7A3D</color>
 </resources>

@@ -42,6 +42,17 @@ class HistoryStore(context: Context) {
         save()
     }
 
+    /** Removes scans older than the chosen retention window. 0 keeps everything. */
+    fun prune(days: Int) {
+        if (days <= 0) return
+        val cutoff = System.currentTimeMillis() - days.toLong() * 24L * 60L * 60L * 1_000L
+        val kept = records.filter { it.timestamp >= cutoff }
+        if (kept.size != records.size) {
+            records = kept
+            save()
+        }
+    }
+
     private fun load(): List<ScanRecord> = try {
         val array = JSONArray(prefs.getString("items", "[]") ?: "[]")
         (0 until array.length()).mapNotNull { i ->

@@ -9,125 +9,116 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
-/** Deep film-stock black with warm halide highlights. */
-val Ink = Color(0xFF08090B)
-val InkRaised = Color(0xFF101216)
-val InkCard = Color(0xFF171A1F)
-val Line = Color(0xFF2C3038)
+/** Hamster: deep plum glass, neon violet and warm ember light. */
+val Void = Color(0xFF090614)
+val Surface = Color(0xFF18102C)
+val SurfaceRaised = Color(0xFF24183C)
+val Edge = Color(0xFF40305F)
 
-val Amber = Color(0xFFF5A623)
-val Gold = Color(0xFFFFD58A)
-val Bone = Color(0xFFF5F0E8)
-val Muted = Color(0xFFA6A29A)
-val Faint = Color(0xFF63666C)
-val Signal = Color(0xFF7BE0A2)
-val Danger = Color(0xFFFF8B7A)
+val Violet = Color(0xFF9B6BFF)
+val VioletLight = Color(0xFFC9ADFF)
+val Ember = Color(0xFFFF7A3D)
+val Peach = Color(0xFFFFB486)
+val Rose = Color(0xFFFF5FA2)
+val Mint = Color(0xFF5FE3C0)
+
+val Paper = Color(0xFFFCF8FF)
+val Subtle = Color(0xFFBCAFD8)
+val Dim = Color(0xFF776B92)
+
+val AccentBrush = listOf(Violet, Rose, Ember)
+val CalmBrush = listOf(VioletLight, Violet, Ember)
+
+// Compatibility aliases used by shared components.
+val Ink = Void
+val InkRaised = Surface
+val InkCard = Surface
+val Line = Edge
+val Amber = Ember
+val Gold = Peach
+val Bone = Paper
+val Muted = Subtle
+val Faint = Dim
+val Signal = Mint
+val Danger = Rose
 
 private val QrioColors = darkColorScheme(
-    primary = Amber,
-    onPrimary = Ink,
-    secondary = Gold,
-    onSecondary = Ink,
-    background = Ink,
-    onBackground = Bone,
-    surface = InkRaised,
-    onSurface = Bone,
-    surfaceVariant = InkCard,
-    onSurfaceVariant = Muted,
-    outline = Line,
-    error = Danger,
-    onError = Ink,
+    primary = Violet,
+    onPrimary = Void,
+    secondary = Ember,
+    onSecondary = Void,
+    tertiary = Rose,
+    background = Void,
+    onBackground = Paper,
+    surface = Surface,
+    onSurface = Paper,
+    surfaceVariant = SurfaceRaised,
+    onSurfaceVariant = Subtle,
+    outline = Edge,
+    error = Rose,
+    onError = Void,
 )
 
-private val DisplayFont = FontFamily.Serif
-private val BodyFont = FontFamily.Default
+private val Font = FontFamily.Default
 
 private val QrioTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 42.sp,
-        letterSpacing = (-1.2).sp,
-        lineHeight = 50.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.Bold,
+        fontSize = 48.sp, letterSpacing = (-1.8).sp, lineHeight = 55.sp, color = Paper,
     ),
     displayMedium = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 34.sp,
-        letterSpacing = (-0.8).sp,
-        lineHeight = 42.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.Bold,
+        fontSize = 38.sp, letterSpacing = (-1.3).sp, lineHeight = 45.sp, color = Paper,
     ),
     headlineMedium = TextStyle(
-        fontFamily = DisplayFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 26.sp,
-        letterSpacing = (-0.4).sp,
-        lineHeight = 34.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.Bold,
+        fontSize = 29.sp, letterSpacing = (-0.8).sp, lineHeight = 36.sp, color = Paper,
     ),
     titleLarge = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        letterSpacing = (-0.2).sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.SemiBold,
+        fontSize = 22.sp, letterSpacing = (-0.3).sp, color = Paper,
     ),
     titleMedium = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.SemiBold,
+        fontSize = 17.sp, color = Paper,
     ),
     bodyLarge = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.Normal,
+        fontSize = 16.sp, lineHeight = 24.sp, color = Paper,
     ),
     bodyMedium = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp,
-        lineHeight = 20.sp,
-        color = Muted,
+        fontFamily = Font, fontWeight = FontWeight.Normal,
+        fontSize = 14.sp, lineHeight = 21.sp, color = Subtle,
     ),
     labelLarge = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        letterSpacing = 0.4.sp,
-        color = Bone,
+        fontFamily = Font, fontWeight = FontWeight.Bold,
+        fontSize = 13.sp, letterSpacing = 0.3.sp, color = Paper,
     ),
     labelSmall = TextStyle(
-        fontFamily = BodyFont,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        letterSpacing = 1.5.sp,
-        color = Muted,
+        fontFamily = Font, fontWeight = FontWeight.Bold,
+        fontSize = 11.sp, letterSpacing = 1.6.sp, color = Subtle,
     ),
 )
 
 object QrioShape {
-    val Card = 20.dp
-    val Control = 14.dp
-    val Tile = 12.dp
+    val Card = 30.dp
+    val Panel = 26.dp
+    val Control = 20.dp
+    val Tile = 17.dp
     val Pill = 50.dp
 }
 
 object Motion {
     const val Fast = 180
-    const val Medium = 320
-    const val Slow = 520
+    const val Medium = 360
+    const val Slow = 620
 }
 
 @Composable
@@ -137,8 +128,8 @@ fun QrioTheme(content: @Composable () -> Unit) {
         SideEffect {
             val window = (view.context as Activity).window
             WindowCompat.setDecorFitsSystemWindows(window, false)
-            window.statusBarColor = Ink.toArgb()
-            window.navigationBarColor = Ink.toArgb()
+            window.statusBarColor = Void.toArgb()
+            window.navigationBarColor = Void.toArgb()
             val controller = WindowCompat.getInsetsController(window, view)
             controller.isAppearanceLightStatusBars = false
             controller.isAppearanceLightNavigationBars = false

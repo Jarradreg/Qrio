@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +17,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,20 +44,19 @@ import com.blastlabs.qrio.BuildConfig
 import com.blastlabs.qrio.data.ReleaseInfo
 import com.blastlabs.qrio.data.SettingsStore
 import com.blastlabs.qrio.data.UpdateChecker
-import com.blastlabs.qrio.ui.components.GlowBackdrop
+import com.blastlabs.qrio.ui.components.AuroraBackdrop
+import com.blastlabs.qrio.ui.components.GlassButton
+import com.blastlabs.qrio.ui.components.GlassCard
+import com.blastlabs.qrio.ui.components.GlassOutlineButton
+import com.blastlabs.qrio.ui.components.GlassPill
+import com.blastlabs.qrio.ui.components.HamsterMark
 import com.blastlabs.qrio.ui.components.ScreenHeader
 import com.blastlabs.qrio.ui.components.SectionLabel
-import com.blastlabs.qrio.ui.components.TinyPill
-import com.blastlabs.qrio.ui.theme.Amber
-import com.blastlabs.qrio.ui.theme.Bone
-import com.blastlabs.qrio.ui.theme.Gold
-import com.blastlabs.qrio.ui.theme.Ink
-import com.blastlabs.qrio.ui.theme.InkCard
-import com.blastlabs.qrio.ui.theme.Line
-import com.blastlabs.qrio.ui.theme.Motion
-import com.blastlabs.qrio.ui.theme.Muted
-import com.blastlabs.qrio.ui.theme.QrioShape
-import com.blastlabs.qrio.ui.theme.Signal
+import com.blastlabs.qrio.ui.theme.Mint
+import com.blastlabs.qrio.ui.theme.Paper
+import com.blastlabs.qrio.ui.theme.Subtle
+import com.blastlabs.qrio.ui.theme.VioletLight
+import com.blastlabs.qrio.ui.theme.Void
 
 @Composable
 fun UpdateScreen(
@@ -75,7 +69,7 @@ fun UpdateScreen(
     val context = LocalContext.current
     var release by remember { mutableStateOf<ReleaseInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Checking for a new cut") }
+    var message by remember { mutableStateOf("Checking for a newer cut") }
     var hasUpdate by remember { mutableStateOf(false) }
     var offline by remember { mutableStateOf(false) }
     var errorDetail by remember { mutableStateOf<String?>(null) }
@@ -88,174 +82,139 @@ fun UpdateScreen(
         if (!UpdateChecker.isOnWifi(context)) {
             offline = true
             message = if (UpdateChecker.isOnline(context)) {
-                "Updates need Wi-Fi. Everything else still works."
+                "Updates travel over Wi-Fi only. Everything else still works."
             } else {
-                "You are offline. Qrio still scans."
+                "You are offline. Qrio still scans, saves and reads history."
             }
             return@LaunchedEffect
         }
         checking = true
-        message = "Checking for a new cut"
+        message = "Looking through the release feed"
         try {
             val found = UpdateChecker.latest(settings.updateOwner, settings.updateRepo)
             release = found
             hasUpdate = UpdateChecker.isNewer(found.version, BuildConfig.VERSION_NAME)
-            message = if (hasUpdate) "A new version is waiting." else "You are on the latest cut."
+            message = if (hasUpdate) {
+                "A newer cut is waiting for you."
+            } else {
+                "You are on Hamster. Nothing newer yet."
+            }
         } catch (e: Exception) {
             errorDetail = e.message?.take(140) ?: "Unknown error"
-            message = "Could not reach the release feed."
+            message = "The release feed could not be reached."
         } finally {
             checking = false
         }
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Ink)) {
-        GlowBackdrop(Modifier.fillMaxSize())
+    Box(modifier.fillMaxSize().background(Void)) {
+        AuroraBackdrop(Modifier.fillMaxSize())
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 18.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ScreenHeader(
-                title = "Updates",
-                subtitle = "New cuts, only over Wi-Fi",
-                onBack = onBack,
-            )
+            ScreenHeader("Updates", "New cuts, only over Wi-Fi.", onBack)
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(QrioShape.Card))
-                    .background(InkCard)
-                    .border(1.dp, Line, RoundedCornerShape(QrioShape.Card))
-                    .padding(20.dp),
-            ) {
-                Column {
-                    SectionLabel("Installed")
-                    Text(
-                        text = "v${BuildConfig.VERSION_NAME}",
-                        color = Bone,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(text = "Build ${BuildConfig.VERSION_CODE}", color = Muted, fontSize = 12.5.sp)
-                    Spacer(Modifier.height(18.dp))
+            GlassCard(accent = VioletLight) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    HamsterMark(modifier = Modifier.size(92.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        SectionLabel("Installed cut")
+                        Text("Hamster", color = Paper, fontSize = 32.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Text("Build ${BuildConfig.VERSION_CODE} · by Blast Labs", color = Subtle, fontSize = 13.sp)
+                    }
+                }
+                Spacer(Modifier.height(20.dp))
+                GlassPill(
+                    text = when {
+                        hasUpdate -> "Update available"
+                        release != null -> "Up to date"
+                        offline -> "Wi-Fi needed"
+                        errorDetail != null -> "Check failed"
+                        else -> "Checking"
+                    },
+                    color = when {
+                        hasUpdate -> VioletLight
+                        release != null -> Mint
+                        else -> Subtle
+                    },
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(message, color = Subtle, fontSize = 15.sp, lineHeight = 22.sp)
 
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TinyPill(
-                            text = when {
-                                hasUpdate -> "Update available"
-                                release != null -> "Up to date"
-                                offline -> "Wi-Fi needed"
-                                errorDetail != null -> "Check failed"
-                                else -> "Checking"
-                            },
-                            color = when {
-                                hasUpdate -> Amber
-                                release != null -> Signal
-                                else -> Muted
-                            },
-                        )
+                AnimatedVisibility(
+                    visible = checking,
+                    enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { it / 5 },
+                    exit = fadeOut(tween(180)),
+                ) {
+                    Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(color = VioletLight, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text("Checking the release feed", color = VioletLight, fontSize = 13.sp)
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Text(text = message, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-
-                    AnimatedVisibility(
-                        visible = checking,
-                        enter = fadeIn(tween(Motion.Fast)) + slideInVertically(tween(Motion.Fast)) { it / 4 },
-                        exit = fadeOut(tween(Motion.Fast)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(top = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator(
-                                color = Amber,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Text(text = "Checking the release feed", color = Amber, fontSize = 12.5.sp)
-                        }
-                    }
-
-                    if (offline) {
-                        Spacer(Modifier.height(14.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.Wifi,
-                                contentDescription = null,
-                                tint = Muted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(text = "Scanning and history work offline", color = Muted, fontSize = 12.sp)
-                        }
-                    }
-                    errorDetail?.let {
-                        Spacer(Modifier.height(10.dp))
-                        Text(text = it, color = Muted, fontSize = 11.5.sp)
-                    }
+                }
+                errorDetail?.let {
+                    Spacer(Modifier.height(10.dp))
+                    Text(it, color = Subtle, fontSize = 12.sp)
                 }
             }
 
-            Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GlassButton(
+                    label = if (checking) "Checking" else "Check now",
                     onClick = onCheck,
+                    icon = Icons.Filled.Refresh,
                     enabled = !checking,
-                    colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-                ) { Text(text = if (checking) "Checking" else "Check now", fontSize = 13.sp) }
-                OutlinedButton(onClick = {
-                    val url = "https://github.com/${settings.updateOwner}/${settings.updateRepo}/releases"
-                    try {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    } catch (_: Exception) {
-                        Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
-                    }
-                }) { Text(text = "Releases", fontSize = 13.sp) }
+                    modifier = Modifier.weight(1f),
+                )
+                GlassOutlineButton(
+                    label = "Releases",
+                    onClick = {
+                        val url = "https://github.com/${settings.updateOwner}/${settings.updateRepo}/releases"
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    icon = Icons.Filled.OpenInNew,
+                    modifier = Modifier.weight(0.8f),
+                )
             }
 
             AnimatedVisibility(
                 visible = release != null,
-                enter = fadeIn(tween(Motion.Medium)) + slideInVertically(tween(Motion.Medium)) { it / 5 },
-                exit = fadeOut(tween(Motion.Fast)),
+                enter = fadeIn(tween(320)) + slideInVertically(tween(400)) { it / 6 },
+                exit = fadeOut(tween(180)),
             ) {
                 release?.let { found ->
-                    Spacer(Modifier.height(24.dp))
-                    SectionLabel("Latest release")
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(QrioShape.Card))
-                            .background(InkCard)
-                            .border(1.dp, Line, RoundedCornerShape(QrioShape.Card))
-                            .padding(20.dp),
-                    ) {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    text = "v${found.version}",
-                                    color = Gold,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                                if (found.publishedAt.isNotBlank()) {
-                                    Spacer(Modifier.width(10.dp))
-                                    Text(text = found.publishedAt, color = Muted, fontSize = 11.sp)
-                                }
+                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        SectionLabel("Latest release")
+                        GlassCard(accent = Mint) {
+                            Text(
+                                UpdateChecker.displayName(found.version),
+                                color = Paper,
+                                fontSize = 26.sp,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            if (found.publishedAt.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(found.publishedAt, color = Subtle, fontSize = 12.sp)
                             }
-                            Spacer(Modifier.height(8.dp))
-                            Text(text = found.title, color = Bone, fontSize = 14.sp)
-                            Spacer(Modifier.height(14.dp))
-                            Text(text = found.notes, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-                            Spacer(Modifier.height(18.dp))
-                            Button(
-                                modifier = Modifier.fillMaxWidth(),
+                            Spacer(Modifier.height(10.dp))
+                            Text(found.title, color = VioletLight, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(12.dp))
+                            Text(found.notes, color = Subtle, fontSize = 14.sp, lineHeight = 21.sp)
+                            Spacer(Modifier.height(20.dp))
+                            GlassButton(
+                                label = if (found.assetUrl != null) "Download APK" else "Open release page",
                                 enabled = hasUpdate,
-                                colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
                                 onClick = {
                                     val url = found.assetUrl ?: found.pageUrl
                                     try {
@@ -264,25 +223,20 @@ fun UpdateScreen(
                                         Toast.makeText(context, "No browser available", Toast.LENGTH_SHORT).show()
                                     }
                                 },
-                            ) {
-                                Text(
-                                    text = if (found.assetUrl != null) "Download APK" else "Open release page",
-                                    fontSize = 13.sp,
-                                )
-                            }
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
             Text(
-                text = "Updates are checked from GitHub Releases over Wi-Fi. Qrio scans, saves and reads history entirely offline.",
-                color = Muted,
-                fontSize = 12.sp,
-                lineHeight = 18.sp,
+                text = "Qrio checks GitHub Releases over Wi-Fi. If the API is busy, it uses the public release feed instead.",
+                color = Subtle,
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }

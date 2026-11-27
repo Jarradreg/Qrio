@@ -1,43 +1,50 @@
-# Qrio
+# Qrio — Hamster
 
 **Qrio** is an offline-first QR code, barcode and matrix-code scanner by **Blast Labs**.
 No ads. No analytics. No account. No tracking.
+
+**Hamster** is the first named cut of Qrio. Releases use animal names instead of
+numeric version names. Hamster introduces the liquid-glass design, a new
+launch experience, and a calmer, richer scanner.
 
 Built with Kotlin + Jetpack Compose, CameraX and ML Kit Barcode Scanning.
 
 ## Features
 
 ### Scan
-- QR code, Aztec, Data Matrix, PDF417, Code 39/93/128, Codabar, EAN-8/13, ITF, UPC-A/E
-- Torch (shown only when the device supports it)
-- Smooth pinch-to-zoom and zoom +/- controls
-- Scan from a photo via the Android photo picker (no storage permission needed)
-- Clear message and retry options when a photo contains no code
-- Front/back camera, with a quick flip button on the scanner
-- Tap-to-focus rings when Focus Mode (Beta) is on
-- Cinematic viewfinder: film perforations, corner brackets, travelling scan line and compact progress
-- Result sheet with copy, share and open (for links)
+- QR, Aztec, Data Matrix, PDF417, Code 39/93/128, Codabar, EAN-8/13, ITF, UPC-A/E
+  and every other format supported by ML Kit Barcode Scanning
+- Sharp high-resolution analysis feed and a TextureView preview for less pixelation
+- Photo decoding from the top bar — no storage permission needed
+- Torch with a long-press glass brightness control
+- Smooth pinch-to-zoom and zoom buttons
+- Tap a code to focus: Qrio eases in and the world around the code falls away
+- Frosted glass viewfinder with a soft blur, curved neon frame and travelling light
+- Decoded page with copy, share and open (for links)
 - Short confirmation tone + haptic pulse, both configurable
 
-### Offline
-Everything except update checks works with no connection: scanning, photo decoding,
-history and all settings. History is stored locally on the device.
+### Onboarding
+A three-page glass onboarding flow appears on first launch. A custom Compose splash
+introduces the Hamster mark before the app opens.
 
 ### Settings
-- **Updates** — checks GitHub Releases for a newer version over Wi-Fi only; shows
-  version, release notes and a download/open link. Shows an "update available" badge
-  in Settings when a newer release is found.
-- **Developer mode** — tap the *version* row five times. Unlocks editable GitHub
-  owner/repo fields and a force-check button.
-- **Sound & image** — scan sound, haptics, cinematic dim, Focus Mode (Beta), scan quality
-- **Camera** — front or back
+Settings are grouped into pages instead of one long list:
+- **Camera & scan** — front/back camera, frosted blur, high scan quality, tap-to-focus
+- **Sound & feedback** — scan sound, haptics and a preview button
+- **Privacy** — stop saving scans, choose retention, delete all history
+- **Updates** — Wi-Fi-only GitHub Releases checks with API/feed fallback
+- **About Qrio** — the Hamster story and the development team flow
+
+Tapping **Version** ten times opens a Hamster Easter egg. Developer mode comes only
+from **About Qrio → Join the development team → I accept**. There are no Android
+dialogs: clear-history, quit and acceptance flows are full Compose pages.
 
 ### Navigation
-Back always returns to the previous page. Back from the main scanner asks for
-confirmation before closing the app.
+Back always returns to the previous page. Back from the scanner opens the Quit Qrio
+page. Pages use directional slide, fade and scale transitions.
 
-The visual direction is cinematic and analog: black film-stock base, amber/gold glow,
-editorial uppercase headings and sentence-case body copy.
+The visual direction is liquid glass: deep plum, neon violet, warm ember, frosted
+panels, glossy highlights, curved edges and quiet motion.
 
 ## Build
 
@@ -50,8 +57,7 @@ Open the project folder in Android Studio, or from a terminal:
 Gradle 8.13 needs a JDK between 8 and 23. Use Java 21 or 22 for `JAVA_HOME` and set
 Android Studio's Gradle JDK to a compatible registered JDK (for example `ms-21`) under
 `File > Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK`.
-Android Studio's embedded JBR is Java 25 and cannot run Gradle 8.13, so do not select
-the embedded JDK.
+Android Studio's embedded JBR is Java 25 and cannot run Gradle 8.13.
 
 The APK is written to `app\build\outputs\apk\debug\app-debug.apk`.
 
@@ -60,17 +66,19 @@ Minimum SDK: 24. Compile/target SDK: 36.
 ## Updates setup
 
 The updater is preconfigured for [`Jarradreg/Qrio`](https://github.com/Jarradreg/Qrio)
-releases. Change the owner and repo in **Settings → Developer** (tap Version five times)
-to point at your own repository. Publish a release with an `.apk` asset to enable the
-in-app download button; without one, the app opens the release page instead.
+releases. Publish a release tagged `hamster` with an `.apk` asset to enable the
+in-app download button. Animal names are ranked in release order
+(`hamster → otter → fox → lynx → falcon → orca → comet`), so Qrio never offers an
+older animal as an update.
 
-Releases are checked only on Wi-Fi, at
-`https://api.github.com/repos/<owner>/<repo>/releases/latest`. If GitHub's unauthenticated
-API quota is exhausted, the app falls back to the public releases feed
-(`releases.atom`) so checks still work; that path opens the release page for downloads.
-If you are offline or the check fails, the Updates page says so and scanning stays fully usable.
+Checks happen only over Wi-Fi at
+`https://api.github.com/repos/<owner>/<repo>/releases/latest`. If GitHub's
+unauthenticated API quota is exhausted, the app falls back to the public releases
+feed (`releases.atom`) so checks still work; that path opens the release page for
+downloads. The **Releases** button always opens the repository release page.
 
 ## Privacy
 
 The `INTERNET` permission is used only by the updater, and only on Wi-Fi.
-No scan data ever leaves the device.
+Scan data stays on the device. You can disable saving scans, set automatic retention
+(7, 30 or 90 days), or delete all history from the Privacy page.

@@ -41,14 +41,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -67,16 +64,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blastlabs.qrio.data.HistoryStore
 import com.blastlabs.qrio.data.ScanRecord
+import com.blastlabs.qrio.ui.components.AuroraBackdrop
+import com.blastlabs.qrio.ui.components.GlassButton
+import com.blastlabs.qrio.ui.components.GlassCard
+import com.blastlabs.qrio.ui.components.GlassPill
+import com.blastlabs.qrio.ui.components.HamsterMark
+import com.blastlabs.qrio.ui.components.Hairline
 import com.blastlabs.qrio.ui.components.ScreenHeader
-import com.blastlabs.qrio.ui.components.TinyPill
-import com.blastlabs.qrio.ui.theme.Amber
-import com.blastlabs.qrio.ui.theme.Bone
-import com.blastlabs.qrio.ui.theme.Ink
-import com.blastlabs.qrio.ui.theme.InkCard
-import com.blastlabs.qrio.ui.theme.Line
+import com.blastlabs.qrio.ui.theme.Mint
 import com.blastlabs.qrio.ui.theme.Motion
-import com.blastlabs.qrio.ui.theme.Muted
-import com.blastlabs.qrio.ui.theme.QrioShape
+import com.blastlabs.qrio.ui.theme.Paper
+import com.blastlabs.qrio.ui.theme.Rose
+import com.blastlabs.qrio.ui.theme.Subtle
+import com.blastlabs.qrio.ui.theme.Violet
+import com.blastlabs.qrio.ui.theme.VioletLight
+import com.blastlabs.qrio.ui.theme.Void
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -103,11 +105,11 @@ private fun dayLabel(timestamp: Long): String {
 fun HistoryScreen(
     history: HistoryStore,
     onScan: () -> Unit,
+    onClearRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var confirmClear by remember { mutableStateOf(false) }
     var deleted by remember { mutableStateOf<ScanRecord?>(null) }
 
     LaunchedEffect(deleted) {
@@ -124,107 +126,137 @@ fun HistoryScreen(
     }
     val groups = filtered.groupBy { dayLabel(it.timestamp) }
 
-    Box(modifier = modifier.fillMaxSize().background(Ink)) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
+    Box(modifier.fillMaxSize().background(Void)) {
+        AuroraBackdrop(Modifier.fillMaxSize())
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+        ) {
             ScreenHeader(
                 title = "History",
                 subtitle = "Everything you decoded, kept on this device",
                 trailing = {
                     if (history.records.isNotEmpty()) {
-                        TextButton(onClick = { confirmClear = true }) {
-                            Text(text = "Clear all", color = Amber, fontSize = 13.sp)
-                        }
+                        Text(
+                            text = "Clear all",
+                            color = Rose,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable { onClearRequest() }.padding(10.dp),
+                        )
                     }
                 },
             )
 
             if (history.records.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(88.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(InkCard)
-                            .border(1.dp, Line, RoundedCornerShape(22.dp))
-                            .background(Amber.copy(alpha = 0.05f), RoundedCornerShape(22.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Filled.QrCodeScanner,
-                            contentDescription = null,
-                            tint = Amber,
-                            modifier = Modifier.size(34.dp),
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        GlassCard(modifier = Modifier.size(190.dp), accent = VioletLight) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                HamsterMark(modifier = Modifier.size(140.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(28.dp))
+                        Text(
+                            text = "Nothing here yet",
+                            color = Paper,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "Scan a code and it will appear here. Your history never leaves this phone.",
+                            color = Subtle,
+                            fontSize = 15.sp,
+                            lineHeight = 23.sp,
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                        )
+                        Spacer(Modifier.height(26.dp))
+                        GlassButton(
+                            label = "Open scanner",
+                            onClick = onScan,
+                            icon = Icons.Filled.QrCodeScanner,
                         )
                     }
-                    Spacer(Modifier.height(20.dp))
-                    Text(
-                        text = "Nothing developed yet",
-                        color = Bone,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Scan a code and it will appear here, stored only on this device.",
-                        color = Muted,
-                        fontSize = 13.5.sp,
-                        lineHeight = 20.sp,
-                    )
-                    Spacer(Modifier.height(24.dp))
-                    Button(
-                        onClick = onScan,
-                        colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-                    ) { Text(text = "Go to scanner") }
                 }
             } else {
+                GlassCard(accent = Mint, padded = false) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "${history.records.size} saved ${if (history.records.size == 1) "scan" else "scans"}",
+                                color = Paper,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(3.dp))
+                            Text("Stored privately on this device", color = Subtle, fontSize = 12.sp)
+                        }
+                        GlassPill("Offline", color = Mint)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     leadingIcon = {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = Muted, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Search, contentDescription = null, tint = VioletLight, modifier = Modifier.size(20.dp))
                     },
-                    placeholder = { Text("Search codes or formats", color = Muted, fontSize = 13.sp) },
+                    placeholder = { Text("Search codes or formats", color = Subtle, fontSize = 14.sp) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
                     colors = TextFieldDefaults.colors(
-                        focusedTextColor = Bone,
-                        unfocusedTextColor = Bone,
-                        focusedContainerColor = InkCard,
-                        unfocusedContainerColor = InkCard,
-                        focusedIndicatorColor = Amber,
-                        unfocusedIndicatorColor = Line,
-                        focusedPlaceholderColor = Muted,
-                        unfocusedPlaceholderColor = Muted,
-                        cursorColor = Amber,
+                        focusedTextColor = Paper,
+                        unfocusedTextColor = Paper,
+                        focusedContainerColor = Color.White.copy(alpha = 0.06f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.04f),
+                        focusedIndicatorColor = VioletLight,
+                        unfocusedIndicatorColor = Color.White.copy(alpha = 0.12f),
+                        focusedPlaceholderColor = Subtle,
+                        unfocusedPlaceholderColor = Subtle,
+                        cursorColor = VioletLight,
                     ),
                 )
+                Spacer(Modifier.height(16.dp))
 
                 if (filtered.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(text = "No matching scans", color = Muted, fontSize = 14.sp)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("No matching scans", color = Paper, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                            Spacer(Modifier.height(6.dp))
+                            Text("Try a different word or format.", color = Subtle, fontSize = 14.sp)
+                        }
                     }
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         groups.forEach { (label, records) ->
                             item(key = "header-$label") {
-                                Text(
-                                    text = label.uppercase(),
-                                    color = Amber,
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.6.sp,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Ink)
-                                        .padding(vertical = 8.dp),
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = label.uppercase(),
+                                        color = VioletLight,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.8.sp,
+                                    )
+                                    Spacer(Modifier.weight(1f))
+                                    Text(
+                                        text = "${records.size}",
+                                        color = Subtle,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
                             }
                             items(records, key = { it.id }) { record ->
                                 HistoryRow(
@@ -252,7 +284,7 @@ fun HistoryScreen(
                                 )
                             }
                         }
-                        item { Spacer(Modifier.height(16.dp)) }
+                        item { Spacer(Modifier.height(20.dp)) }
                     }
                 }
             }
@@ -263,51 +295,30 @@ fun HistoryScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(16.dp),
+                .padding(18.dp),
             enter = fadeIn(tween(Motion.Fast)) + slideInVertically(tween(Motion.Medium)) { it / 3 },
             exit = fadeOut(tween(Motion.Fast)) + slideOutVertically(tween(Motion.Fast)) { it / 4 },
         ) {
             deleted?.let { record ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(QrioShape.Control))
-                        .background(InkCard)
-                        .border(1.dp, Line, RoundedCornerShape(QrioShape.Control))
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(text = "Scan removed", color = Bone, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = {
-                        history.add(record.value, record.format)
-                        deleted = null
-                    }) { Text(text = "Undo", color = Amber, fontWeight = FontWeight.Bold) }
+                GlassCard(accent = Violet, padded = false) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Scan removed", color = Paper, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Text(
+                            text = "UNDO",
+                            color = VioletLight,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable {
+                                history.add(record.value, record.format)
+                                deleted = null
+                            }.padding(10.dp),
+                        )
+                    }
                 }
             }
-        }
-
-        if (confirmClear) {
-            AlertDialog(
-                onDismissRequest = { confirmClear = false },
-                containerColor = InkCard,
-                title = { Text(text = "Clear history?", color = Bone, fontWeight = FontWeight.SemiBold) },
-                text = {
-                    Text(
-                        text = "All ${history.records.size} scans will be removed from this device.",
-                        color = Muted,
-                        fontSize = 13.5.sp,
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        history.clear()
-                        confirmClear = false
-                    }) { Text(text = "Clear all", color = Amber) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { confirmClear = false }) { Text(text = "Keep", color = Muted) }
-                },
-            )
         }
     }
 }
@@ -322,60 +333,75 @@ private fun HistoryRow(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.99f else 1f,
+        targetValue = if (pressed) 0.985f else 1f,
         animationSpec = tween(Motion.Fast, easing = FastOutSlowInEasing),
         label = "history-row-press",
     )
-    Row(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(QrioShape.Card))
-            .background(InkCard)
-            .border(1.dp, Line.copy(alpha = 0.6f), RoundedCornerShape(QrioShape.Card))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .heightIn(min = 78.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        accent = Violet,
+        padded = false,
     ) {
-        Box(
-            modifier = Modifier
-                .size(42.dp)
-                .clip(RoundedCornerShape(QrioShape.Tile))
-                .background(Amber.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
+        Row(
+            modifier = Modifier.heightIn(min = 84.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Filled.QrCodeScanner,
-                contentDescription = null,
-                tint = Amber,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(13.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = record.value.replace('\n', ' '),
-                color = Bone,
-                fontSize = 14.5.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(7.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TinyPill(record.format)
-                Spacer(Modifier.width(8.dp))
-                Text(text = timeLabel(record.timestamp), color = Muted, fontSize = 11.sp)
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        Brush.linearGradient(listOf(Violet.copy(alpha = 0.36f), Rose.copy(alpha = 0.18f))),
+                        RoundedCornerShape(16.dp),
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = Paper, modifier = Modifier.size(21.dp))
             }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = record.value.replace('\n', ' '),
+                    color = Paper,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(7.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    GlassPill(record.format)
+                    Spacer(Modifier.width(9.dp))
+                    Text(text = timeLabel(record.timestamp), color = Subtle, fontSize = 11.sp)
+                }
+            }
+            Spacer(Modifier.width(4.dp))
+            GlassRowIcon(Icons.Filled.ContentCopy, "Copy code", onClick)
+            GlassRowIcon(Icons.Filled.OpenInNew, "Open or share", onOpen)
+            GlassRowIcon(Icons.Filled.Delete, "Delete", onDelete, tint = Rose)
         }
-        IconButton(onClick = onClick) {
-            Icon(Icons.Filled.ContentCopy, contentDescription = "Copy code", tint = Muted, modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = onOpen) {
-            Icon(Icons.Filled.OpenInNew, contentDescription = "Open or share", tint = Muted, modifier = Modifier.size(18.dp))
-        }
-        IconButton(onClick = onDelete) {
-            Icon(Icons.Filled.Delete, contentDescription = "Delete", tint = Muted, modifier = Modifier.size(18.dp))
-        }
+        Hairline(Modifier.padding(horizontal = 16.dp))
+    }
+}
+
+@Composable
+private fun GlassRowIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    tint: Color = Subtle,
+) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(18.dp))
     }
 }

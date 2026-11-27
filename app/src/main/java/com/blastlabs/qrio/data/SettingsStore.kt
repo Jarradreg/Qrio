@@ -2,6 +2,7 @@ package com.blastlabs.qrio.data
 
 import android.content.Context
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -12,9 +13,9 @@ class SettingsStore(context: Context) {
         private set
     var haptics by mutableStateOf(prefs.getBoolean("haptics", true))
         private set
-    var blurBackground by mutableStateOf(prefs.getBoolean("blurBackground", false))
+    var blurBackground by mutableStateOf(prefs.getBoolean("blurBackground", true))
         private set
-    var focusMode by mutableStateOf(prefs.getBoolean("focusMode", false))
+    var focusMode by mutableStateOf(prefs.getBoolean("focusMode", true))
         private set
     var useFrontCamera by mutableStateOf(prefs.getBoolean("frontCamera", false))
         private set
@@ -27,11 +28,19 @@ class SettingsStore(context: Context) {
     var updateRepo by mutableStateOf(prefs.getString("updateRepo", "Qrio") ?: "Qrio")
         private set
 
+    var onboardingDone by mutableStateOf(prefs.getBoolean("onboardingDone", false))
+        private set
+    var saveScans by mutableStateOf(prefs.getBoolean("saveScans", true))
+        private set
+    var retentionDays by mutableIntStateOf(prefs.getInt("retentionDays", 0))
+        private set
+
     private fun put(key: String, value: Any) {
         prefs.edit().apply {
             when (value) {
                 is Boolean -> putBoolean(key, value)
                 is String -> putString(key, value)
+                is Int -> putInt(key, value)
             }
         }.apply()
     }
@@ -45,4 +54,7 @@ class SettingsStore(context: Context) {
     fun putDevMode(value: Boolean) { put("devMode", value); devMode = value }
     fun putRepoOwner(value: String) { put("updateOwner", value); updateOwner = value }
     fun putRepoName(value: String) { put("updateRepo", value); updateRepo = value }
+    fun putOnboardingDone(value: Boolean) { put("onboardingDone", value); onboardingDone = value }
+    fun putSaveScans(value: Boolean) { put("saveScans", value); saveScans = value }
+    fun putRetentionDays(value: Int) { put("retentionDays", value); retentionDays = value }
 }

@@ -1,20 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- QR framing corners -->
     <path
-        android:fillColor="#FFFF8A2B"
-        android:pathData="M22,41h7v9h-7zM22,59h7v9h-7zM79,41h7v9h-7zM79,59h7v9h-7z" />
+        android:fillColor="@android:color/transparent"
+        android:pathData="M27,43L27,27L43,27 M81,43L81,27L65,27 M27,65L27,81L43,81 M81,65L81,81L65,81"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Ears -->
     <path
-        android:fillColor="#00000000"
-        android:pathData="M49,34a20,20 0 1,0 0.1,40a20,20 0 1,0 -0.1,-40z"
-        android:strokeColor="#FFFFC24A"
-        android:strokeWidth="6" />
+        android:fillColor="#FFC9ADFF"
+        android:pathData="M40,45m-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0" />
     <path
-        android:fillColor="#00000000"
-        android:pathData="M63,65L75,77"
-        android:strokeColor="#FFFF8A2B"
-        android:strokeWidth="7"
-        android:strokeLineCap="round" />
+        android:fillColor="#FFC9ADFF"
+        android:pathData="M68,45m-9,0a9,9 0 1,0 18,0a9,9 0 1,0 -18,0" />
+    <path
+        android:fillColor="#FFFF5FA2"
+        android:pathData="M40,45m-4.5,0a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0" />
+    <path
+        android:fillColor="#FFFF5FA2"
+        android:pathData="M68,45m-4.5,0a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0" />
+
+    <!-- Face -->
+    <path
+        android:pathData="M54,41C68,41 78,51 78,64C78,77 68,86 54,86C40,86 30,77 30,64C30,51 40,41 54,41Z">
+        <gradient
+            android:type="linear"
+            android:angle="270"
+            android:startColor="#FFFFFFFF"
+            android:endColor="#FFFFB486" />
+    </path>
+
+    <!-- Eyes, nose, cheeks -->
+    <path
+        android:fillColor="#FF120A24"
+        android:pathData="M46,61m-2.8,0a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0" />
+    <path
+        android:fillColor="#FF120A24"
+        android:pathData="M62,61m-2.8,0a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0" />
+    <path
+        android:fillColor="#FFFF7A3D"
+        android:pathData="M54,67m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#FFFF5FA2"
+        android:pathData="M38,70m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#FFFF5FA2"
+        android:pathData="M70,70m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
 </vector>

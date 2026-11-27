@@ -153,9 +153,30 @@ object UpdateChecker {
         )
     }
 
+    /** Qrio is versioned by animal, not by number. Order matters for update checks. */
+    private val animalOrder = listOf(
+        "hamster", "otter", "fox", "lynx", "falcon", "orca", "comet",
+    )
+
+    fun displayName(raw: String): String {
+        val value = raw.trim().removePrefix("v")
+        return animalOrder.firstOrNull { it.equals(value, ignoreCase = true) }
+            ?.replaceFirstChar { it.uppercaseChar() }
+            ?: value.ifBlank { "Hamster" }
+    }
+
     fun isNewer(candidate: String, current: String): Boolean {
-        val a = candidate.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
-        val b = current.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        val c = candidate.trim().removePrefix("v").lowercase()
+        val cur = current.trim().removePrefix("v").lowercase()
+        val ci = animalOrder.indexOf(c)
+        val ui = animalOrder.indexOf(cur)
+        if (ci >= 0 || ui >= 0) {
+            if (ci < 0) return false
+            if (ui < 0) return true
+            return ci > ui
+        }
+        val a = c.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        val b = cur.split(".").map { it.filter(Char::isDigit).toIntOrNull() ?: 0 }
         val size = maxOf(a.size, b.size)
         for (i in 0 until size) {
             val av = a.getOrElse(i) { 0 }

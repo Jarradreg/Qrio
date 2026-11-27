@@ -1,10 +1,7 @@
 package com.blastlabs.qrio.ui.screens
 
 import android.Manifest
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -13,13 +10,10 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -28,13 +22,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -48,50 +38,43 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusWeak
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -104,26 +87,28 @@ import com.blastlabs.qrio.camera.CameraController
 import com.blastlabs.qrio.data.HistoryStore
 import com.blastlabs.qrio.data.ScanFeedback
 import com.blastlabs.qrio.data.SettingsStore
-import com.blastlabs.qrio.ui.components.IconAction
-import com.blastlabs.qrio.ui.components.TinyPill
-import com.blastlabs.qrio.ui.components.filmHoles
-import com.blastlabs.qrio.ui.theme.Amber
-import com.blastlabs.qrio.ui.theme.Bone
-import com.blastlabs.qrio.ui.theme.Danger
-import com.blastlabs.qrio.ui.theme.Gold
-import com.blastlabs.qrio.ui.theme.Ink
-import com.blastlabs.qrio.ui.theme.InkCard
-import com.blastlabs.qrio.ui.theme.InkRaised
-import com.blastlabs.qrio.ui.theme.Line
+import com.blastlabs.qrio.ui.components.AuroraBackdrop
+import com.blastlabs.qrio.ui.components.GlassButton
+import com.blastlabs.qrio.ui.components.GlassCard
+import com.blastlabs.qrio.ui.components.GlassIconButton
+import com.blastlabs.qrio.ui.components.GlassOutlineButton
+import com.blastlabs.qrio.ui.components.GlassPill
+import com.blastlabs.qrio.ui.theme.Ember
 import com.blastlabs.qrio.ui.theme.Motion
-import com.blastlabs.qrio.ui.theme.Muted
-import com.blastlabs.qrio.ui.theme.QrioShape
+import com.blastlabs.qrio.ui.theme.Paper
+import com.blastlabs.qrio.ui.theme.Rose
+import com.blastlabs.qrio.ui.theme.Subtle
+import com.blastlabs.qrio.ui.theme.Violet
+import com.blastlabs.qrio.ui.theme.VioletLight
+import com.blastlabs.qrio.ui.theme.Void
 import com.google.mlkit.vision.barcode.common.Barcode
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-private fun formatName(format: Int): String = when (format) {
+/** Shared by the scanner and the decoded-code page. */
+fun formatName(format: Int): String = when (format) {
     Barcode.FORMAT_QR_CODE -> "QR Code"
     Barcode.FORMAT_AZTEC -> "Aztec"
     Barcode.FORMAT_DATA_MATRIX -> "Data Matrix"
@@ -174,11 +159,11 @@ private fun loadBitmap(context: Context, uri: Uri): Bitmap? = try {
     null
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScanScreen(
     settings: SettingsStore,
     history: HistoryStore,
+    onResult: (Barcode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -198,14 +183,14 @@ fun ScanScreen(
         if (!permissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
     }
 
-    var result by remember { mutableStateOf<Barcode?>(null) }
     var torchOn by remember { mutableStateOf(false) }
     var torchAvailable by remember { mutableStateOf(false) }
+    var showTorchPanel by remember { mutableStateOf(false) }
+    var torchLevel by remember { mutableIntStateOf(80) }
+    var issue by remember { mutableStateOf<String?>(null) }
+    var focusSpot by remember { mutableStateOf<Offset?>(null) }
+    var focusJob by remember { mutableStateOf<Job?>(null) }
     val zoomState = remember { mutableFloatStateOf(1f) }
-    var focusRing by remember { mutableStateOf<Offset?>(null) }
-    var status by remember { mutableStateOf("Ready to scan") }
-    var photoIssue by remember { mutableStateOf<String?>(null) }
-    var controlsVisible by remember { mutableStateOf(false) }
 
     val controller = remember {
         CameraController(
@@ -214,14 +199,13 @@ fun ScanScreen(
             onBarcode = { barcode ->
                 val value = barcode.rawValue
                 if (!value.isNullOrBlank()) {
-                    history.add(value, formatName(barcode.format))
+                    if (settings.saveScans) history.add(value, formatName(barcode.format))
                     ScanFeedback.play(context, settings.scanSound, settings.haptics)
-                    photoIssue = null
-                    status = "Code found"
-                    result = barcode
+                    issue = null
+                    onResult(barcode)
                 }
             },
-            onError = { message -> status = message },
+            onError = { message -> issue = message.replaceFirstChar { it.uppercaseChar() } },
         )
     }
 
@@ -237,56 +221,41 @@ fun ScanScreen(
         zoomState.value = 1f
     }
 
-    // Smooth, interruptible zoom. The camera follows an animated target instead of jumping.
+    // The camera follows an animated target so zoom never jumps.
     LaunchedEffect(zoomState.value) {
         animate(
             initialValue = controller.zoomRatio(),
             targetValue = zoomState.value,
-            animationSpec = tween(220, easing = FastOutSlowInEasing),
+            animationSpec = tween(240, easing = FastOutSlowInEasing),
         ) { value, _ -> controller.setZoom(value) }
     }
 
     LaunchedEffect(Unit) {
-        delay(180)
-        controlsVisible = true
         while (isActive) {
-            delay(500)
+            delay(600)
             torchAvailable = controller.hasTorch()
-        }
-    }
-
-    LaunchedEffect(focusRing) {
-        if (focusRing != null) {
-            delay(900)
-            focusRing = null
         }
     }
 
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
-            photoIssue = null
-            status = "Reading photo"
+            issue = null
             scope.launch {
                 val bitmap = loadBitmap(context, uri)
                 if (bitmap == null) {
-                    photoIssue = "That photo could not be opened. Try a different image."
-                    status = "Photo could not be read"
+                    issue = "That photo could not be opened. Try a different image."
                     return@launch
                 }
-                status = "Developing photo"
                 controller.scanBitmap(bitmap) { barcodes ->
                     val hit = barcodes.firstOrNull { !it.rawValue.isNullOrBlank() }
                     if (hit != null) {
                         val value = hit.rawValue ?: ""
-                        history.add(value, formatName(hit.format))
+                        if (settings.saveScans) history.add(value, formatName(hit.format))
                         ScanFeedback.play(context, settings.scanSound, settings.haptics)
-                        photoIssue = null
-                        status = "Code found"
-                        result = hit
-                        controller.unlock()
+                        issue = null
+                        onResult(hit)
                     } else {
-                        photoIssue = "No code found in that photo"
-                        status = "Photo checked"
+                        issue = "No code found in that photo. Try a brighter, straight-on shot."
                     }
                 }
             }
@@ -294,42 +263,50 @@ fun ScanScreen(
     }
 
     fun launchPhotoPicker() {
-        photoIssue = null
+        issue = null
         pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    Box(modifier = modifier.fillMaxSize().background(Ink)) {
+    fun changeZoom(factor: Float) {
+        val min = controller.minZoom().takeIf { it > 0f } ?: 1f
+        val max = controller.maxZoom().takeIf { it > min } ?: 6f
+        zoomState.value = (zoomState.value * factor).coerceIn(min, max)
+    }
+
+    fun adjustTorch(change: Int) {
+        val next = (torchLevel + change).coerceIn(20, 100)
+        torchLevel = next
+        if (!torchOn) {
+            if (controller.setTorch(true)) torchOn = true
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize().background(Void)) {
         if (!permissionGranted) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = "CAMERA ACCESS",
-                    color = Amber,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.sp,
-                )
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    text = "Let Qrio look",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = "Codes are read on your device. Nothing is uploaded, and there are no ads.",
-                    color = Muted,
-                    fontSize = 14.sp,
-                    lineHeight = 21.sp,
-                )
-                Spacer(Modifier.height(28.dp))
-                Button(
-                    onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-                ) {
-                    Text(text = "Allow camera", fontWeight = FontWeight.SemiBold)
+            AuroraBackdrop(Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                GlassCard {
+                    GlassPill("Camera access")
+                    Spacer(Modifier.height(18.dp))
+                    Text(
+                        text = "Let Qrio look",
+                        color = Paper,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Codes are read on this device. Nothing is uploaded, and there are no ads.",
+                        color = Subtle,
+                        fontSize = 15.sp,
+                        lineHeight = 23.sp,
+                    )
+                    Spacer(Modifier.height(26.dp))
+                    GlassButton(
+                        label = "Allow camera",
+                        onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         } else {
@@ -338,23 +315,26 @@ fun ScanScreen(
                     .fillMaxSize()
                     .pointerInput(Unit) {
                         detectTransformGestures { _, _, zoomChange, _ ->
-                            if (zoomChange != 1f) {
-                                val min = controller.minZoom().takeIf { it > 0f } ?: 1f
-                                val max = controller.maxZoom().takeIf { it > min } ?: 6f
-                                zoomState.value = (zoomState.value * zoomChange).coerceIn(min, max)
-                            }
+                            if (zoomChange != 1f) changeZoom(zoomChange)
                         }
                     }
                     .pointerInput(settings.focusMode) {
                         detectTapGestures { offset ->
                             if (settings.focusMode && controller.focusAt(offset.x, offset.y)) {
-                                focusRing = offset
+                                focusSpot = offset
+                                focusJob?.cancel()
+                                changeZoom(1.7f)
+                                focusJob = scope.launch {
+                                    delay(2_200)
+                                    focusSpot = null
+                                    zoomState.value = 1f
+                                }
                             }
                         }
                     },
                 factory = { ctx ->
                     PreviewView(ctx).apply {
-                        implementationMode = PreviewView.ImplementationMode.PERFORMANCE
+                        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                         scaleType = PreviewView.ScaleType.FILL_CENTER
                     }
                 },
@@ -363,66 +343,62 @@ fun ScanScreen(
                 },
             )
 
-            val sweep by rememberInfiniteTransition(label = "scanline").animateFloat(
+            // Softens the preview when the dimmer is pulled down.
+            if (showTorchPanel && torchLevel < 100) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = (100 - torchLevel) / 100f * 0.34f)),
+                )
+            }
+
+            val sweep by rememberInfiniteTransition(label = "scan-sweep").animateFloat(
                 initialValue = 0f,
                 targetValue = 1f,
                 animationSpec = infiniteRepeatable(
-                    animation = tween(3_200, easing = LinearEasing),
+                    animation = tween(2_900, easing = LinearEasing),
                     repeatMode = RepeatMode.Restart,
                 ),
                 label = "sweep",
             )
 
-            // One cheap static overlay: dim + vignette + film framing. No frame polling or live blur.
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val frameWidth = size.width * 0.80f
-                val frameHeight = minOf(frameWidth * 1.14f, size.height * 0.52f)
+                val frameWidth = size.width * 0.82f
+                val frameHeight = minOf(frameWidth * 1.12f, size.height * 0.48f)
                 val frameSize = Size(frameWidth, frameHeight)
                 val frameLeft = (size.width - frameWidth) / 2
-                val frameTop = (size.height - frameHeight) / 2 - 24f
-                val frameTopLeft = Offset(frameLeft, frameTop)
+                val frameTop = (size.height - frameHeight) / 2 - 18f
                 val frameRight = frameLeft + frameWidth
                 val frameBottom = frameTop + frameHeight
 
-                drawRect(Color.Black.copy(alpha = if (settings.blurBackground) 0.30f else 0.14f))
+                drawRect(Color.Black.copy(alpha = if (settings.blurBackground) 0.34f else 0.12f))
                 drawRect(
                     brush = Brush.radialGradient(
-                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f)),
+                        colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.58f)),
                         center = Offset(size.width / 2, size.height / 2),
-                        radius = size.maxDimension * 0.78f,
+                        radius = size.maxDimension * 0.76f,
                     ),
                 )
 
-                drawContext.canvas.save()
-                translate(0f, -size.height / 2 + 24f) {
-                    filmHoles(Gold, horizontal = true, count = 14, holeWidth = 9f, holeHeight = 15f, alpha = 0.26f)
-                }
-                drawContext.canvas.restore()
-                drawContext.canvas.save()
-                translate(0f, size.height / 2 - 39f) {
-                    filmHoles(Gold, horizontal = true, count = 14, holeWidth = 9f, holeHeight = 15f, alpha = 0.26f)
-                }
-                drawContext.canvas.restore()
-
                 if (settings.blurBackground) {
                     drawRoundRect(
-                        color = Amber.copy(alpha = 0.055f),
-                        topLeft = Offset(frameLeft - 12f, frameTop - 12f),
-                        size = Size(frameWidth + 24f, frameHeight + 24f),
-                        cornerRadius = CornerRadius(34f),
-                        style = Stroke(width = 18f),
+                        brush = Brush.linearGradient(listOf(Violet.copy(0.22f), Ember.copy(0.16f))),
+                        topLeft = Offset(frameLeft - 20f, frameTop - 20f),
+                        size = Size(frameWidth + 40f, frameHeight + 40f),
+                        cornerRadius = CornerRadius(42f),
+                        style = Stroke(width = 24f),
                     )
                 }
 
                 drawRoundRect(
-                    topLeft = frameTopLeft,
+                    topLeft = Offset(frameLeft, frameTop),
                     size = frameSize,
-                    cornerRadius = CornerRadius(28f),
-                    color = Amber.copy(alpha = 0.24f),
-                    style = Stroke(width = 1.5f),
+                    cornerRadius = CornerRadius(34f),
+                    brush = Brush.linearGradient(listOf(VioletLight.copy(0.55f), Ember.copy(0.48f))),
+                    style = Stroke(width = 1.6f),
                 )
 
-                val corner = 32f
+                val corner = 34f
                 val brackets = listOf(
                     Offset(frameLeft, frameTop) to Offset(1f, 1f),
                     Offset(frameRight, frameTop) to Offset(-1f, 1f),
@@ -435,327 +411,255 @@ fun ScanScreen(
                         lineTo(origin.x, origin.y)
                         lineTo(origin.x, origin.y + direction.y * corner)
                     }
-                    drawPath(path, color = Amber.copy(alpha = 0.20f), style = Stroke(width = 12f, cap = StrokeCap.Round))
-                    drawPath(path, color = Gold, style = Stroke(width = 2.5f, cap = StrokeCap.Round))
+                    drawPath(path, color = Violet.copy(alpha = 0.22f), style = Stroke(width = 14f, cap = StrokeCap.Round))
+                    drawPath(path, color = Paper.copy(alpha = 0.88f), style = Stroke(width = 2.6f, cap = StrokeCap.Round))
                 }
 
-                val lineY = frameTop + 16f + sweep * (frameHeight - 32f)
+                val lineY = frameTop + 18f + sweep * (frameHeight - 36f)
                 drawLine(
-                    color = Amber.copy(alpha = 0.10f),
-                    start = Offset(frameLeft + 22f, lineY),
-                    end = Offset(frameRight - 22f, lineY),
-                    strokeWidth = 14f,
+                    color = Violet.copy(alpha = 0.12f),
+                    start = Offset(frameLeft + 24f, lineY),
+                    end = Offset(frameRight - 24f, lineY),
+                    strokeWidth = 16f,
                 )
                 drawLine(
-                    color = Gold.copy(alpha = 0.78f),
-                    start = Offset(frameLeft + 22f, lineY),
-                    end = Offset(frameRight - 22f, lineY),
+                    color = Ember.copy(alpha = 0.85f),
+                    start = Offset(frameLeft + 24f, lineY),
+                    end = Offset(frameRight - 24f, lineY),
                     strokeWidth = 2f,
                 )
 
-                val barWidth = 88f
-                val barY = frameBottom + 24f
-                drawRoundRect(
-                    topLeft = Offset(size.width / 2 - barWidth / 2, barY),
-                    size = Size(barWidth, 3f),
-                    cornerRadius = CornerRadius(2f),
-                    color = Color.White.copy(alpha = 0.16f),
-                )
-                drawRoundRect(
-                    topLeft = Offset(size.width / 2 - barWidth / 2, barY),
-                    size = Size(barWidth * sweep, 3f),
-                    cornerRadius = CornerRadius(2f),
-                    color = Amber,
-                )
-
-                focusRing?.let { point ->
+                focusSpot?.let { spot ->
+                    drawRect(Color.Black.copy(alpha = 0.76f))
                     drawCircle(
-                        color = Amber.copy(alpha = 0.80f),
-                        radius = 26f,
-                        center = point,
+                        color = Color.Transparent,
+                        radius = 112f,
+                        center = spot,
+                        blendMode = BlendMode.Clear,
+                    )
+                    drawCircle(
+                        brush = Brush.linearGradient(listOf(VioletLight, Ember)),
+                        radius = 112f,
+                        center = spot,
                         style = Stroke(2.dp.toPx()),
                     )
                     drawCircle(
-                        color = Amber.copy(alpha = 0.25f),
-                        radius = 40f,
-                        center = point,
+                        color = Color.White.copy(alpha = 0.34f),
+                        radius = 126f,
+                        center = spot,
                         style = Stroke(1.dp.toPx()),
                     )
                 }
             }
 
-            AnimatedVisibility(
-                visible = controlsVisible,
-                enter = fadeIn(tween(Motion.Medium)) + slideInVertically(tween(Motion.Medium)) { -it / 8 },
-                exit = fadeOut(tween(Motion.Fast)),
+            // Frosted panels outside the frame: a real blur modifier where the platform
+            // supports it, and a soft glass tint everywhere else.
+            if (settings.blurBackground && focusSpot == null) {
+                val glass = Modifier
+                    .background(Color.White.copy(alpha = 0.035f))
+                    .blur(18.dp)
+                Box(Modifier.fillMaxSize()) {
+                    Box(glass.fillMaxWidth().height(120.dp).align(Alignment.TopCenter))
+                    Box(glass.fillMaxWidth().height(150.dp).align(Alignment.BottomCenter))
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.Top,
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text(
-                            text = "QRIO",
-                            color = Bone,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 3.sp,
-                        )
-                        Text(
-                            text = status.uppercase(),
-                            color = Amber,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.4.sp,
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "qrio",
+                        color = Paper,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-1).sp,
+                    )
+                    Text(
+                        text = "HAMSTER",
+                        color = VioletLight,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.sp,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlassIconButton(
+                        icon = Icons.Filled.PhotoLibrary,
+                        label = "Photo",
+                        onClick = { launchPhotoPicker() },
+                    )
                     if (torchAvailable) {
-                        IconAction(
+                        GlassIconButton(
                             icon = Icons.Filled.FlashlightOn,
                             label = "Torch",
                             active = torchOn,
                             onClick = {
                                 val next = !torchOn
-                                if (controller.setTorch(next)) {
-                                    torchOn = next
-                                } else {
-                                    Toast.makeText(context, "Torch unavailable", Toast.LENGTH_SHORT).show()
-                                }
+                                if (controller.setTorch(next)) torchOn = next
+                            },
+                            onLongClick = {
+                                showTorchPanel = true
+                                if (!torchOn && controller.setTorch(true)) torchOn = true
                             },
                         )
-                        Spacer(Modifier.width(8.dp))
                     }
-                    IconAction(
+                    GlassIconButton(
                         icon = Icons.Filled.FlipCameraAndroid,
                         label = "Flip",
                         onClick = {
                             settings.putUseFrontCamera(!settings.useFrontCamera)
                             torchOn = false
                             controller.setTorch(false)
-                            photoIssue = null
+                            issue = null
                         },
                     )
                 }
             }
 
-            AnimatedVisibility(
-                visible = photoIssue != null && result == null,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 140.dp),
-                enter = fadeIn(tween(Motion.Medium)) + slideInVertically(tween(Motion.Medium)) { it / 4 },
-                exit = fadeOut(tween(Motion.Fast)) + slideOutVertically(tween(Motion.Fast)) { it / 6 },
-            ) {
-                val issue = photoIssue ?: ""
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(QrioShape.Card))
-                        .background(InkCard)
-                        .border(1.dp, Danger.copy(alpha = 0.35f), RoundedCornerShape(QrioShape.Card))
-                        .padding(18.dp),
+            issue?.let { message ->
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 18.dp)
+                        .padding(bottom = 108.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Info,
-                            contentDescription = null,
-                            tint = Danger,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = issue,
-                            color = Bone,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f),
-                        )
-                        androidx.compose.material3.IconButton(onClick = { photoIssue = null }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = Muted, modifier = Modifier.size(18.dp))
+                    GlassCard(accent = Rose) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Info, contentDescription = null, tint = Rose, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(message, color = Paper, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .clickable { issue = null },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(Icons.Filled.Close, contentDescription = "Dismiss", tint = Subtle, modifier = Modifier.size(18.dp))
+                            }
                         }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Try a brighter, straight-on photo with the whole code inside the frame.",
-                        color = Muted,
-                        fontSize = 12.5.sp,
-                        lineHeight = 18.sp,
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    HorizontalDivider(color = Line, thickness = 1.dp)
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            onClick = { launchPhotoPicker() },
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-                        ) { Text(text = "Try another photo", fontSize = 12.sp) }
-                        OutlinedButton(
-                            onClick = { photoIssue = null; status = "Ready to scan" },
-                            modifier = Modifier.weight(1f),
-                        ) { Text(text = "Back to scan", fontSize = 12.sp) }
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassButton("Try again", { launchPhotoPicker() }, modifier = Modifier.weight(1f))
+                            GlassOutlineButton("Dismiss", { issue = null }, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
 
-            AnimatedVisibility(
-                visible = controlsVisible && photoIssue == null,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 16.dp),
-                enter = fadeIn(tween(Motion.Medium)) + slideInVertically(tween(Motion.Medium)) { it / 5 },
-                exit = fadeOut(tween(Motion.Fast)),
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        IconAction(
+            if (issue == null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 18.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GlassIconButton(
                             icon = Icons.Filled.ZoomOut,
-                            label = "Zoom out",
-                            onClick = {
-                                val min = controller.minZoom().takeIf { it > 0f } ?: 1f
-                                zoomState.value = (zoomState.value / 1.25f).coerceAtLeast(min)
-                            },
+                            label = "Out",
+                            size = 48.dp,
+                            onClick = { changeZoom(1f / 1.3f) },
                         )
+                        Spacer(Modifier.width(18.dp))
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = "${String.format("%.1f", zoomState.value)}x",
-                                color = Bone,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Text(
-                                text = "ZOOM",
-                                color = Muted,
-                                fontSize = 9.5.sp,
+                                color = Paper,
+                                fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp,
                             )
+                            Text("ZOOM", color = Subtle, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
                         }
-                        IconAction(
+                        Spacer(Modifier.width(18.dp))
+                        GlassIconButton(
                             icon = Icons.Filled.ZoomIn,
-                            label = "Zoom in",
-                            onClick = {
-                                val max = controller.maxZoom().takeIf { it > 1f } ?: 6f
-                                zoomState.value = (zoomState.value * 1.25f).coerceAtMost(max)
-                            },
+                            label = "In",
+                            size = 48.dp,
+                            onClick = { changeZoom(1.3f) },
                         )
-                        Spacer(Modifier.width(4.dp))
-                        IconAction(
-                            icon = Icons.Filled.PhotoLibrary,
-                            label = "Photo",
-                            onClick = { launchPhotoPicker() },
-                        )
-                        if (settings.focusMode) {
-                            IconAction(
-                                icon = Icons.Filled.CenterFocusWeak,
-                                label = "Focus",
-                                active = true,
-                                onClick = {
-                                    Toast.makeText(context, "Tap the frame to focus", Toast.LENGTH_SHORT).show()
-                                },
-                            )
-                        }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = "QR CODE · BARCODE · OFFLINE",
-                        color = Muted.copy(alpha = 0.8f),
-                        fontSize = 9.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.3.sp,
-                    )
                 }
             }
-        }
 
-        result?.let { barcode ->
-            ModalBottomSheet(
-                onDismissRequest = {
-                    result = null
-                    controller.unlock()
-                    status = "Ready to scan"
-                },
-                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = InkRaised,
-                dragHandle = null,
-            ) {
-                val value = barcode.rawValue ?: ""
-                val isLink = value.startsWith("http://") || value.startsWith("https://")
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 22.dp, vertical = 24.dp),
+            if (showTorchPanel) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.58f))
+                        .clickable { showTorchPanel = false },
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp, 4.dp)
-                            .background(Amber.copy(alpha = 0.6f), RoundedCornerShape(2.dp))
-                            .align(Alignment.CenterHorizontally),
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Text(
-                        text = "DECODED",
-                        color = Amber,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 2.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TinyPill(formatName(barcode.format))
-                        TinyPill("On device", color = Gold)
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Ink, RoundedCornerShape(14.dp))
-                            .border(1.dp, Line, RoundedCornerShape(14.dp))
-                            .padding(16.dp)
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        Text(value, color = Bone, fontSize = 16.sp, lineHeight = 24.sp)
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(
-                            modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(containerColor = Amber, contentColor = Ink),
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Qrio", value))
-                                Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
-                            },
-                        ) { Text(text = "Copy", fontSize = 13.sp) }
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                val share = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, value)
+                    Box(Modifier.clickable { }) {
+                        GlassCard(modifier = Modifier.fillMaxWidth(0.88f), accent = Ember) {
+                            GlassPill("Torch dimmer", color = Ember)
+                            Spacer(Modifier.height(16.dp))
+                            Text("Brightness", color = Paper, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = "Softens the preview while the torch stays steady.",
+                                color = Subtle,
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                            )
+                            Spacer(Modifier.height(22.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                GlassIconButton(
+                                    icon = Icons.Filled.Remove,
+                                    label = "Dim",
+                                    size = 52.dp,
+                                    onClick = { adjustTorch(-20) },
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        repeat(5) { index ->
+                                            val lit = torchLevel >= (index + 1) * 20
+                                            Box(
+                                                Modifier
+                                                    .weight(1f)
+                                                    .height(10.dp)
+                                                    .background(
+                                                        if (lit) Brush.linearGradient(listOf(Violet, Ember))
+                                                        else Brush.linearGradient(listOf(Color.White.copy(0.12f), Color.White.copy(0.06f))),
+                                                        RoundedCornerShape(50),
+                                                    ),
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = "$torchLevel%",
+                                        color = Paper,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.align(Alignment.End),
+                                    )
                                 }
-                                context.startActivity(Intent.createChooser(share, "Share code"))
-                            },
-                        ) { Text(text = "Share", fontSize = 13.sp) }
-                        if (isLink) {
-                            Button(
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value)))
-                                },
-                            ) { Text(text = "Open", fontSize = 13.sp) }
+                                GlassIconButton(
+                                    icon = Icons.Filled.Add,
+                                    label = "Bright",
+                                    size = 52.dp,
+                                    onClick = { adjustTorch(20) },
+                                )
+                            }
+                            Spacer(Modifier.height(24.dp))
+                            GlassButton(
+                                label = "Done",
+                                onClick = { showTorchPanel = false },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
                 }
             }
         }
